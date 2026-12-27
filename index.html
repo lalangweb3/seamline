@@ -7,6 +7,7 @@
 .panel{position:absolute;background:linear-gradient(160deg,rgba(26,16,51,.88),rgba(64,24,72,.85));border:2px dashed #ffd166;border-radius:14px;padding:8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #hud{top:calc(10px + env(safe-area-inset-top));left:10px;font-weight:900;font-size:14px;line-height:1.5}
 #hud .big{font-size:21px;color:#ffd166}
+#compassArrow{display:inline-block;color:#7bf1a8;transition:transform .12s linear}
 #obj{bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;font-weight:800;font-size:clamp(12px,2.4vw,17px);max-width:min(92vw,680px)}
 #banner{position:absolute;top:20%;left:50%;transform:translate(-50%,-50%) scale(.8);font-size:clamp(24px,6vw,54px);font-weight:1000;color:#ffd166;text-shadow:0 3px 0 #7b2d8b,0 8px 24px #000;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap}
 #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -32,7 +33,7 @@ body.touch #joy,body.touch .tbtn{display:block}
 #muteBtn{position:absolute;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:7px 13px;margin:0;font-size:12px}
 @media(max-width:560px){#obj{max-width:calc(100vw - 150px);left:8px;transform:none;font-size:12px}#hud{font-size:12px}#hud .big{font-size:16px}.card{padding:16px}}
 </style></head><body><div id="app"></div>
-<div id="hud" class="panel"><span class="big">🧵 <span id="seams">0</span>/6 seams</span><br>⏳ <span id="time">240</span>s · ✨ <span id="finds">0</span>/90 · 📜 <span id="errands">0</span>/36<br><span id="district">Ember Fields</span> · <span id="compass">➤ 0m</span></div>
+<div id="hud" class="panel"><span class="big">🧵 <span id="seams">0</span>/6 seams</span><br>⏳ <span id="time">240</span>s · ✨ <span id="finds">0</span>/90 · 📜 <span id="errands">0</span>/36<br><span id="district">Ember Fields</span> · <span id="compassArrow">➤</span> <span id="compass">0m</span></div>
 <div id="obj" class="panel">Tap START — sew the glowing seam!</div>
 <div id="banner"></div>
 <div class="overlay" id="menu"><div class="card"><h1>SEAMLINE</h1>

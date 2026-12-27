@@ -176,13 +176,16 @@ const zipLines=[];
 for(let i=0;i<6;i++){const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
  const line=new THREE.Line(geo,zipMat);scene.add(line);zipLines.push(line);}
 // audio: 3 layers — procedural BGM (pad+pluck pentatonic), wind ambient, varied SFX. No files, CC0 by construction.
-let AC=null,master=null,muted=false,bgmTimer=0,noteCount=0,chordIdx=0,bgmBars=0;
+let AC=null,master=null,analyser=null,muted=false,bgmTimer=0,noteCount=0,chordIdx=0,bgmBars=0;
 const CHORDS=[[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94],[146.83,174.61,220],[196,261.63,329.63],[174.61,220,293.66],[164.81,220,261.63]];
 const MELODY=[[0,2,4,2],[5,4,2,1],[2,4,5,4],[3,2,1,0],[1,3,5,3],[4,5,4,2],[2,1,3,5],[5,3,2,0]];
 const SCALE=[440,523.25,587.33,659.25,783.99,880];
-function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}
+function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return;}
  try{AC=new(window.AudioContext||webkitAudioContext)();
-  master=AC.createGain();master.gain.value=muted?0:.9;const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;master.connect(comp).connect(AC.destination);
+  master=AC.createGain();master.gain.value=muted?0:1;const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;
+  analyser=AC.createAnalyser();analyser.fftSize=2048;
+  master.connect(comp);comp.connect(analyser);analyser.connect(AC.destination);
+  if(AC.state==='suspended')AC.resume().catch(()=>{});
   // ambient wind: filtered noise, slow LFO
   const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*.5;
@@ -198,38 +201,62 @@ function tone(f,dur=.4,type='triangle',vol=.12,when=0){if(!AC)return;const t=AC.
  g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05);noteCount++;}
 function beep(f,d=.12,type='sine',v=.16){ensureAudio();tone(f*(0.97+Math.random()*.06),d,type,v);}
 function bgmStep(){if(!AC||muted)return;const bar=chordIdx%8,ch=CHORDS[bar],lift=1+S.seams*.03;
- ch.forEach(f=>tone(f*lift,3.6,'sine',.032)); // warm pad, brightens per seam
- MELODY[bar].forEach((n,i)=>tone(SCALE[n]*lift,.9,'triangle',.052,i*.72)); // 8-bar non-looping melody
- tone(ch[0]/2,3.4,'sine',.055);
+ ch.forEach(f=>tone(f*lift,3.6,'sine',.04)); // warm pad, brightens per seam
+ MELODY[bar].forEach((n,i)=>tone(SCALE[n]*lift,.9,'triangle',.07,i*.72)); // 8-bar non-looping melody
+ tone(ch[0]/2,3.4,'sine',.07);
  if(S.seams>=2)ch.forEach((f,i)=>tone(f*2,1.4,'sine',.016,.4+i*.8)); // harmony layer unlocks
  if(S.seams>=4)for(let i=0;i<6;i++)tone(SCALE[(bar+i)%6]*2,.5,'triangle',.026,i*.48); // arp layer
  if(S.time<45)tone(110,3.2,'sine',.05); // urgency heartbeat layer
  chordIdx++;bgmBars++;}
-$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'SOUND OFF':'SOUND ON';
- if(master)master.gain.value=muted?0:.9;};
+$('muteBtn').onclick=()=>{ensureAudio();muted=!muted;$('muteBtn').textContent=muted?'SOUND OFF':'SOUND ON';
+ if(master)master.gain.value=muted?0:1;if(!muted)beep(880,.15,'triangle',.18);};
+// phones suspend WebAudio on tab switch / lock — resume on return or any tap
+addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended'&&!muted)AC.resume().catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state==='suspended'&&!muted)AC.resume().catch(()=>{});});
+function audioLevel(){if(!analyser)return{level:0,peak:0};const buf=new Float32Array(analyser.fftSize);
+ analyser.getFloatTimeDomainData(buf);let sum=0,peak=0;
+ for(const v of buf){sum+=v*v;peak=Math.max(peak,Math.abs(v));}
+ return{level:+Math.sqrt(sum/buf.length).toFixed(4),peak:+peak.toFixed(4)};}
 // state
 const S={mode:'menu',time:240,seams:0,finds:0,errands:0,errandIdx:0,vy:0,grounded:true,zip:null,lastDistrict:0,shake:0,hitstop:0,squash:0,stepAcc:0,collectNeed:0,dialog:null,choices:0,bonus:0,goldenThread:false,best:+(localStorage.getItem('seamline_best')||0)};
 const P=player.position;P.set(districts[0].center.x+16,0,districts[0].center.z);
 let heading=Math.atan2(districts[1].center.x-P.x,districts[1].center.z-P.z);
+// camYaw chases heading slowly; inputYaw locks the movement reference frame for
+// the whole press/touch so a held joystick keeps one world direction even while
+// the camera is still rotating behind the player (playtest fix 27 Dec).
+let camYaw=heading,inputYaw=null;
+const MOVE_KEYS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 const keys={};let paused=false;
 addEventListener('keydown',e=>{keys[e.code]=true;
+ if(MOVE_KEYS.includes(e.code)&&inputYaw===null)inputYaw=camYaw;
  if(e.code==='KeyP'||e.code==='Escape'){paused=!paused;banner(paused?'PAUSED':'RESUMED');}
  if(S.dialog&&(e.code==='Digit1'||e.code==='Digit2'))chooseDialog(+e.code.slice(-1)-1);
  if(e.code==='KeyE'&&!paused&&!S.dialog)act();if(['Space','ArrowUp'].includes(e.code))e.preventDefault();});
-addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('keyup',e=>{keys[e.code]=false;
+ if(MOVE_KEYS.includes(e.code)&&!MOVE_KEYS.some(k=>keys[k])&&Math.hypot(joyVec.x,joyVec.y)<.05)inputYaw=null;});
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 let joyVec={x:0,y:0};
 {const joy=$('joy'),knob=$('joyKnob');let id=null;
- const set=e=>{const r=joy.getBoundingClientRect(),cx=r.left+56,cy=r.top+56;
+ const set=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy);if(l>40){dx*=40/l;dy*=40/l;}
-  knob.style.left=(36+dx)+'px';knob.style.top=(36+dy)+'px';joyVec={x:dx/40,y:dy/40};};
- joy.addEventListener('pointerdown',e=>{id=e.pointerId;joy.setPointerCapture(id);set(e);});
+  knob.style.left=(36+dx)+'px';knob.style.top=(36+dy)+'px';
+  // deadzone 0.18 (rescaled) so a resting thumb does not veer the player
+  const m=Math.hypot(dx,dy)/40;
+  if(m<.18)joyVec={x:0,y:0};
+  else{const s=((m-.18)/.82)/m;joyVec={x:dx/40*s,y:dy/40*s};}};
+ joy.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;
+  try{joy.setPointerCapture(id);}catch(_){}
+  inputYaw=camYaw;set(e);}); // lock reference frame for this whole touch
  joy.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e);});
- const end=()=>{id=null;joyVec={x:0,y:0};knob.style.left='36px';knob.style.top='36px';};
+ const end=()=>{id=null;joyVec={x:0,y:0};knob.style.left='36px';knob.style.top='36px';
+  if(!MOVE_KEYS.some(k=>keys[k]))inputYaw=null;};
  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
  $('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();act();});
  $('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();keys.Space=true;});
- $('jumpBtn').addEventListener('pointerup',()=>keys.Space=false);}
+ const jumpEnd=()=>keys.Space=false;
+ $('jumpBtn').addEventListener('pointerup',jumpEnd);
+ $('jumpBtn').addEventListener('pointercancel',jumpEnd);
+ $('jumpBtn').addEventListener('pointerleave',jumpEnd);}
 function banner(t){const b=$('banner');b.textContent=t;b.classList.add('show');setTimeout(()=>b.classList.remove('show'),1500);}
 function objective(t){$('obj').textContent=t;}
 function seamAnchorPos(s){const a=districts[s.a].center,b=districts[s.b].center;
@@ -313,6 +340,8 @@ function start(){ensureAudio();bgmTimer=0;S.mode='play';S.time=240;S.seams=0;S.f
  seams.forEach(s=>{s.sewn=false;s.bridge.visible=false;s.anim=0;s.anchor.visible=true;});
  finds.forEach(f=>f.taken.clear());
  P.set(districts[0].center.x+16,0,districts[0].center.z);
+ heading=Math.atan2(districts[1].center.x-P.x,districts[1].center.z-P.z);
+ camYaw=heading;inputYaw=null;joyVec={x:0,y:0};
  $('menu').style.display='none';$('endCard').style.display='none';
  objective(errandText()+' · E at glowing needle sews districts!');
  banner('SEW THE WORLD!');beep(659,.2,'triangle',.2);updateHUD();}
@@ -323,7 +352,7 @@ function endGame(win){S.mode='end';$('endTitle').textContent=win?'WORLD SEWN! �
  $('endStats').textContent+=' · score '+score+' · best '+S.best;}
 $('playBtn').onclick=start;$('againBtn').onclick=start;
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-const clock=new THREE.Clock();let elapsed=0,camYaw=heading;
+const clock=new THREE.Clock();let elapsed=0;
 let prScale=1,frameEMA=16,prTimer=0;const maxPR=Math.min(devicePixelRatio,1.75);
 const m4=new THREE.Matrix4(),qq=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),zero=new THREE.Vector3(0,0,0);
 function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=Math.min(rawDt,.05);
@@ -382,8 +411,11 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
   S.time-=dt;if(S.time<=0){S.time=0;endGame(false);}updateHUD();
   const et=errandType();
   {const ang=Math.atan2(ew.x-P.x,ew.z-P.z)-camYaw,dist=Math.round(Math.hypot(ew.x-P.x,ew.z-P.z));
-   const el=$('compass');if(el)el.textContent=(et==='collect'?'✨':'➤')+' '+dist+'m';
-   if(el)el.style.transform='rotate('+(-ang*57.3)+'deg)';}
+   const el=$('compass'),ar=$('compassArrow');
+   if(el)el.textContent=dist+'m';
+   // rotate ONLY the arrow (never the distance text); -90deg so ahead = up
+   if(ar){ar.textContent=et==='collect'?'✨':'➤';
+    ar.style.transform='rotate('+(-90-ang*57.3)+'deg)';}}
   if((et==='deliver'||et==='talk'||et==='visit')&&!S.dialog&&Math.hypot(P.x-ew.x,P.z-ew.z)<3.4&&P.y<3)openDialog();
   if(S.zip){S.zip.t+=dt/2.2;const t=Math.min(1,S.zip.t);
    P.lerpVectors(S.zip.from,S.zip.to,t);P.y=15-Math.sin(t*Math.PI)*2;
@@ -393,9 +425,14 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
    let mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joyVec.y;
    const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;}
    const sprint=(keys.ShiftLeft||keys.ShiftRight)?1.55:1,speed=13*sprint;
-   const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
-   const wx=mx*cos-mz*sin,wz=-mx*sin-mz*cos;
-   if(ml>.08){heading=Math.atan2(wx,wz);P.x+=wx*speed*dt;P.z+=wz*speed*dt;
+   // Screen-space mapping in the LOCKED input frame: forward=(sin,cos),
+   // screen-right=(-cos,sin). (Old code flipped the mx sign, so joystick/D
+   // right moved the player to screen-LEFT — the playtest confusion.)
+   const refYaw=inputYaw??camYaw,sin=Math.sin(refYaw),cos=Math.cos(refYaw);
+   const wx=-mx*cos-mz*sin,wz=mx*sin-mz*cos;
+   if(ml>.08){const want=Math.atan2(wx,wz);
+    heading+=(((want-heading+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*8);
+    P.x+=wx*speed*dt;P.z+=wz*speed*dt;
     if(S.grounded){S.stepAcc+=speed*dt;if(S.stepAcc>3.4){S.stepAcc=0;beep(180+Math.random()*60,.06,'sine',.035);
      burst(P.clone().setY(.3),0xffffff,3,1.6,1.2);}}}
    if(P.y<2.6)for(const d of districts){if(Math.hypot(P.x-d.center.x,P.z-d.center.z)>R+4)continue;
@@ -429,7 +466,7 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
  }
  // camera follow / menu orbit
  if(S.mode==='menu'){const t=elapsed*.07;camera.position.set(Math.cos(t)*95,42,Math.sin(t)*95);camera.lookAt(0,2,0);}
- else{camYaw+=(((heading-camYaw+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*2.2);
+ else{camYaw+=(((heading-camYaw+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*1.1); // gentle follow, no whip-around
   const back=new THREE.Vector3(P.x-Math.sin(camYaw)*13.5,P.y+8.2,P.z-Math.cos(camYaw)*13.5);
   for(const d of districts){if(Math.hypot(back.x-d.center.x,back.z-d.center.z)>R+6)continue;
    for(const o of[...d.houses,...d.trees,...d.landmarks.map(l=>l.local)])
@@ -443,5 +480,6 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
  renderer.render(scene,camera);
 }
 tick();
-window.__game={S,P,seams,districts,start,sew,act,groundY,renderer,scene,errandType,errandText,completeErrand,openDialog,chooseDialog,burst,perf:()=>({prScale,frameEMA:Math.round(frameEMA)}),audio:()=>({started:!!AC,notes:noteCount,muted,bars:bgmBars,chord:chordIdx%8,layers:2+(S.seams>=2?1:0)+(S.seams>=4?1:0)+(S.time<45?1:0)}),
+window.__game={S,P,seams,districts,start,sew,act,groundY,renderer,scene,errandType,errandText,completeErrand,openDialog,chooseDialog,burst,perf:()=>({prScale,frameEMA:Math.round(frameEMA)}),audio:()=>({started:!!AC,state:AC?AC.state:'none',notes:noteCount,muted,bars:bgmBars,chord:chordIdx%8,layers:2+(S.seams>=2?1:0)+(S.seams>=4?1:0)+(S.time<45?1:0),...audioLevel()}),
+ controls:()=>({camYaw,heading,inputYaw,joyVec:{...joyVec}}),
  counts:{districts:6,landmarks:24,errands:36,finds:90,traversal:3}};
