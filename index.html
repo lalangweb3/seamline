@@ -31,15 +31,54 @@ body.dialog-open #obj{display:none}
 #actBtn{bottom:160px}#jumpBtn{bottom:70px;right:108px}
 body.touch #joy,body.touch .tbtn{display:block}
 #muteBtn{position:absolute;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:7px 13px;margin:0;font-size:12px}
-@media(max-width:560px){#obj{max-width:calc(100vw - 150px);left:8px;transform:none;font-size:12px}#hud{font-size:12px}#hud .big{font-size:16px}.card{padding:16px}}
+#mapBtn,#helpBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));padding:9px 15px;margin:0;font-size:13px;z-index:6}
+#mapBtn{right:10px}#helpBtn{right:92px}
+#guide{position:absolute;top:calc(112px + env(safe-area-inset-top));left:10px;max-width:min(72vw,360px);font-weight:800;font-size:13px;line-height:1.45;z-index:4}
+#guide b{color:#ffd166}
+#mapOverlay,#helpOverlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(24,10,44,.58);z-index:10;padding:12px}
+#mapOverlay.open,#helpOverlay.open{display:flex}
+.mapCard,.helpCard{pointer-events:auto;text-align:center;background:linear-gradient(165deg,rgba(38,20,64,.94),rgba(110,36,84,.92));border:3px dashed #ffd166;border-radius:22px;padding:14px;max-width:min(96vw,620px);max-height:96dvh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.65)}
+.mapCard h2,.helpCard h2{margin:0 0 8px;color:#ffd166;font-size:clamp(22px,5vw,34px)}
+#mapCanvas{display:block;width:min(88vw,520px);height:min(88vw,520px);max-height:62dvh;margin:auto;border-radius:16px;background:#24123f}
+.legend,.helpCard .how{text-align:left;font-size:14px;line-height:1.55}
+.legend{margin-top:9px}.helpCard{max-width:min(94vw,560px)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:left;margin:10px 0}
+.steps div{background:rgba(255,255,255,.09);border:1px solid rgba(255,209,102,.45);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4}
+.steps b{color:#ffd166}
+@media(max-width:560px){#obj{max-width:calc(100vw - 150px);left:8px;transform:none;font-size:12px}#hud{font-size:12px}#hud .big{font-size:16px}.card{padding:16px;max-height:96dvh;overflow:auto}
+#guide{top:calc(104px + env(safe-area-inset-top));font-size:12px;max-width:64vw}.steps{grid-template-columns:1fr}.steps div{padding:6px 8px;font-size:12px}.how{font-size:12px}}
+@media(max-height:500px){.card{padding:10px 18px;max-height:96dvh;overflow:auto}h1{font-size:34px}.steps div{padding:5px 8px}#guide{display:none}}
 </style></head><body><div id="app"></div>
 <div id="hud" class="panel"><span class="big">🧵 <span id="seams">0</span>/6 seams</span><br>⏳ <span id="time">240</span>s · ✨ <span id="finds">0</span>/90 · 📜 <span id="errands">0</span>/36<br><span id="district">Ember Fields</span> · <span id="compassArrow">➤</span> <span id="compass">0m</span></div>
 <div id="obj" class="panel">Tap START — sew the glowing seam!</div>
+<div id="guide" class="panel" style="display:none"></div>
+<button id="helpBtn">? HELP</button><button id="mapBtn">🗺 MAP</button>
 <div id="banner"></div>
 <div class="overlay" id="menu"><div class="card"><h1>SEAMLINE</h1>
 <div class="sub">Stitch the world — every seam pulls two districts together, forever.</div>
-<div class="how">6 districts · 24 landmarks · 36 errands · 90 finds<br>Walk · Zip-rail · Glide · 🏠 enter any cottage<br>WASD/joystick move · SPACE jump+glide · E sew / zip / enter house · SHIFT sprint · P pause<br>Errands: deliver · talk · visit · collect · zip · sew — choices matter (tap or 1/2)</div>
+<div class="how"><b>Cara main / How to play — jahit 6 seam sebelum waktu habis!</b></div>
+<div class="steps">
+<div><b>1 · Bergerak</b><br>Joystick / WASD. Ikuti <b>panah hijau + beacon cahaya</b> ke tujuan.</div>
+<div><b>2 · Selesaikan errand</b><br>Antar parcel, bicara, kunjungi landmark, kumpulkan shard. Pilih jawaban 1/2.</div>
+<div><b>3 · Jahit seam</b><br>Ke <b>jarum emas bercahaya</b>, tekan <b>E / SEW</b>. Dua distrik tertarik permanen +30 detik.</div>
+<div><b>4 · Jelajah</b><br><b>E / ZIP</b> di plaza naik zip-rail. <b>E / ENTER</b> di pintu masuk rumah. SPACE lompat+glide.</div>
+</div>
+<div class="how">🗺 Tekan <b>MAP</b> (M) untuk peta 6 distrik · ? HELP (H) · SHIFT sprint · P pause<br>6 districts · 24 landmarks · 36 errands · 90 finds · 🏠 54 cottages</div>
 <button id="playBtn">START STITCHING</button></div></div>
+<div id="mapOverlay"><div class="mapCard"><h2>🗺 SEAMLINE MAP</h2>
+<canvas id="mapCanvas" width="640" height="640"></canvas>
+<div class="legend">▲ <b>Kamu</b> · ◎ <b>tujuan errand</b> · 🪡 <b>jarum seam belum dijahit</b> · garis emas = seam sudah menyatu<br>Timer berhenti saat peta terbuka. Ikuti panah hijau di HUD bila tujuan jauh.</div>
+<button id="closeMapBtn">TUTUP MAP</button></div></div>
+<div id="helpOverlay"><div class="helpCard"><h2>? Cara Main</h2>
+<div class="steps">
+<div><b>Tujuan</b><br>Jahit <b>6 seam</b> sebelum timer habis. Errand + seam memberi waktu tambahan.</div>
+<div><b>Ikuti tujuan</b><br>Panah hijau + jarak di kiri atas, beacon cahaya, dan <b>MAP</b> menunjukkan arah.</div>
+<div><b>Kontrol HP</b><br>Joystick kiri bergerak · JUMP lompat/tahan untuk glide · tombol kanan E/SEW/ZIP/ENTER.</div>
+<div><b>Kontrol keyboard</b><br>WASD gerak · SPACE lompat+glide · E aksi · SHIFT sprint · M map · H help · P pause.</div>
+<div><b>Zip-rail</b><br>Berdiri di plaza tengah distrik lalu E/ZIP untuk terbang ke distrik berikut.</div>
+<div><b>Rumah</b><br>E/ENTER di pintu. Di dalam timer berhenti; perapian/kasur/camilan memberi bonus waktu.</div>
+</div>
+<button id="closeHelpBtn">MENGERTI — MAIN</button></div></div>
 <div class="overlay" id="endCard"><div class="card"><h1 id="endTitle">WORLD SEWN!</h1><div class="sub" id="endStats"></div><button id="againBtn">PLAY AGAIN</button></div></div>
 <div id="dialog" class="panel"><div id="dlgWho"></div><div id="dlgText"></div>
 <button id="dlgA"></button><button id="dlgB"></button></div>

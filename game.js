@@ -432,14 +432,18 @@ const zipMat=new THREE.LineBasicMaterial({color:0xffe9a8,transparent:true,opacit
 const zipLines=[];
 for(let i=0;i<6;i++){const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
  const line=new THREE.Line(geo,zipMat);scene.add(line);zipLines.push(line);}
-// audio: 3 layers — procedural BGM (pad+pluck pentatonic), wind ambient, varied SFX. No files, CC0 by construction.
+// audio: stronger phone-speaker mix — louder melody/bass/SFX, compressor as
+// limiter so peaks stay clean. 3+ layers, procedural, no files (CC0 by construction).
 let AC=null,master=null,analyser=null,muted=false,bgmTimer=0,noteCount=0,chordIdx=0,bgmBars=0;
+const MASTER_GAIN=1.45;
 const CHORDS=[[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94],[146.83,174.61,220],[196,261.63,329.63],[174.61,220,293.66],[164.81,220,261.63]];
 const MELODY=[[0,2,4,2],[5,4,2,1],[2,4,5,4],[3,2,1,0],[1,3,5,3],[4,5,4,2],[2,1,3,5],[5,3,2,0]];
 const SCALE=[440,523.25,587.33,659.25,783.99,880];
 function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return;}
  try{AC=new(window.AudioContext||webkitAudioContext)();
-  master=AC.createGain();master.gain.value=muted?0:1;const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=6;
+  master=AC.createGain();master.gain.value=muted?0:MASTER_GAIN;
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-15;comp.knee.value=18;
+  comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.22;
   analyser=AC.createAnalyser();analyser.fftSize=2048;
   master.connect(comp);comp.connect(analyser);analyser.connect(AC.destination);
   if(AC.state==='suspended')AC.resume().catch(()=>{});
@@ -448,25 +452,26 @@ function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{}
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*.5;
   const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
   const filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=420;
-  const wg=AC.createGain();wg.gain.value=.045;
-  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.09;lg.gain.value=.025;
+  const wg=AC.createGain();wg.gain.value=.085;
+  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.09;lg.gain.value=.04;
   lfo.connect(lg).connect(wg.gain);src.connect(filt).connect(wg).connect(master);src.start();lfo.start();
  }catch(e){}}
 function tone(f,dur=.4,type='triangle',vol=.12,when=0){if(!AC)return;const t=AC.currentTime+when;
  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);
  g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05);noteCount++;}
-function beep(f,d=.12,type='sine',v=.16){ensureAudio();tone(f*(0.97+Math.random()*.06),d,type,v);}
+function beep(f,d=.12,type='sine',v=.16){ensureAudio();tone(f*(0.97+Math.random()*.06),d,type,Math.min(.34,v*1.55));}
 function bgmStep(){if(!AC||muted)return;const bar=chordIdx%8,ch=CHORDS[bar],lift=1+S.seams*.03;
- ch.forEach(f=>tone(f*lift,3.6,'sine',.04)); // warm pad, brightens per seam
- MELODY[bar].forEach((n,i)=>tone(SCALE[n]*lift,.9,'triangle',.07,i*.72)); // 8-bar non-looping melody
- tone(ch[0]/2,3.4,'sine',.07);
- if(S.seams>=2)ch.forEach((f,i)=>tone(f*2,1.4,'sine',.016,.4+i*.8)); // harmony layer unlocks
- if(S.seams>=4)for(let i=0;i<6;i++)tone(SCALE[(bar+i)%6]*2,.5,'triangle',.026,i*.48); // arp layer
- if(S.time<45)tone(110,3.2,'sine',.05); // urgency heartbeat layer
+ ch.forEach(f=>tone(f*lift,3.6,'sine',.078)); // warm pad, brightens per seam
+ MELODY[bar].forEach((n,i)=>{tone(SCALE[n]*lift,.95,'triangle',.165,i*.72);
+  tone(SCALE[n]*2*lift,.55,'sine',.045,i*.72+.03);}); // melody + bright harmonic for phone speakers
+ tone(ch[0]/2,3.4,'sine',.14);tone(ch[0],1.7,'triangle',.055,.85);tone(ch[0]/2,1.7,'sine',.1,1.7);
+ if(S.seams>=2)ch.forEach((f,i)=>tone(f*2,1.4,'sine',.036,.4+i*.8)); // harmony layer unlocks
+ if(S.seams>=4)for(let i=0;i<6;i++)tone(SCALE[(bar+i)%6]*2,.5,'triangle',.058,i*.48); // arp layer
+ if(S.time<45)tone(110,3.2,'sine',.1); // urgency heartbeat layer
  chordIdx++;bgmBars++;}
 $('muteBtn').onclick=()=>{ensureAudio();muted=!muted;$('muteBtn').textContent=muted?'SOUND OFF':'SOUND ON';
- if(master)master.gain.value=muted?0:1;if(!muted)beep(880,.15,'triangle',.18);};
+ if(master)master.gain.value=muted?0:MASTER_GAIN;if(!muted)beep(880,.15,'triangle',.18);};
 // phones suspend WebAudio on tab switch / lock — resume on return or any tap
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended'&&!muted)AC.resume().catch(()=>{});});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state==='suspended'&&!muted)AC.resume().catch(()=>{});});
@@ -486,7 +491,10 @@ const MOVE_KEYS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','
 const keys={};let paused=false;
 addEventListener('keydown',e=>{keys[e.code]=true;
  if(MOVE_KEYS.includes(e.code)&&inputYaw===null)inputYaw=camYaw;
- if(e.code==='KeyP'||e.code==='Escape'){paused=!paused;banner(paused?'PAUSED':'RESUMED');}
+ if(e.code==='KeyM'){setHelp(false);setMap(!mapOpen);}
+ if(e.code==='KeyH'){setMap(false);setHelp(!helpOpen);}
+ if(e.code==='Escape'&&(mapOpen||helpOpen)){setMap(false);setHelp(false);}
+ else if(e.code==='KeyP'||e.code==='Escape'){paused=!paused;banner(paused?'PAUSED':'RESUMED');}
  if(S.dialog&&(e.code==='Digit1'||e.code==='Digit2'))chooseDialog(+e.code.slice(-1)-1);
  if(e.code==='KeyE'&&!paused&&!S.dialog)act();if(['Space','ArrowUp'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;
@@ -516,6 +524,70 @@ let joyVec={x:0,y:0};
  $('jumpBtn').addEventListener('pointerleave',jumpEnd);}
 function banner(t){const b=$('banner');b.textContent=t;b.classList.add('show');setTimeout(()=>b.classList.remove('show'),1500);}
 function objective(t){$('obj').textContent=t;}
+// ---- guide + map (petunjuk main) ----
+let mapOpen=false,helpOpen=false,guideStep=-1,guideStart=null,mapTimer=0;
+const GUIDE=[
+ '<b>Petunjuk 1/4 · Bergerak</b><br>Geser joystick / WASD. Ikuti panah hijau + beacon cahaya.',
+ '<b>Petunjuk 2/4 · Errand</b><br>Datangi beacon tujuan, lalu pilih jawaban dialog. Errand memberi +waktu.',
+ '<b>Petunjuk 3/4 · Jahit seam</b><br>Ke jarum emas bercahaya (lihat 🗺 MAP), tekan E / SEW.',
+ '<b>Petunjuk 4/4 · Jelajah</b><br>E/ZIP di plaza naik zip-rail · E/ENTER masuk rumah · MAP kapan saja.'];
+function setGuide(step){guideStep=step;const g=$('guide');
+ if(step<0||step>=GUIDE.length){g.style.display='none';return;}
+ g.innerHTML=GUIDE[step];g.style.display='block';}
+function updateGuide(){if(S.mode!=='play'||guideStep<0)return;
+ if(guideStep===0&&guideStart&&Math.hypot(P.x-guideStart.x,P.z-guideStart.z)>6)setGuide(1);
+ else if(guideStep===1&&S.errands>0)setGuide(2);
+ else if(guideStep===2&&S.seams>0)setGuide(3);
+ else if(guideStep===3&&(S.inside||S.zip||S.errands>2))setGuide(-1);}
+function drawMap(){const cv=$('mapCanvas');if(!cv)return;const x=cv.getContext('2d');
+ const W=cv.width,H=cv.height,cx=W/2,cy=H/2,scale=(W/2-34)/112;
+ const mx=wx=>cx+wx*scale,mz=wz=>cy+wz*scale;
+ x.clearRect(0,0,W,H);
+ const bg=x.createRadialGradient(cx,cy,40,cx,cy,W/2);bg.addColorStop(0,'#3a2160');bg.addColorStop(1,'#1c0f36');
+ x.fillStyle=bg;x.fillRect(0,0,W,H);
+ x.strokeStyle='rgba(255,209,102,.16)';x.lineWidth=2;
+ for(const r of[38,72,104]){x.beginPath();x.arc(cx,cy,r*scale,0,7);x.stroke();}
+ x.fillStyle='#ffe8c2';x.font='900 24px Verdana';x.textAlign='center';x.fillText('N ↑',cx,32);
+ // sewn bridges first, under districts
+ for(const s of seams){const a=districts[s.a].center,b=districts[s.b].center;
+  x.strokeStyle=s.sewn?'#ffd166':'rgba(255,209,102,.34)';x.lineWidth=s.sewn?9:4;
+  x.setLineDash(s.sewn?[]:[10,9]);x.beginPath();x.moveTo(mx(a.x),mz(a.z));x.lineTo(mx(b.x),mz(b.z));x.stroke();}
+ x.setLineDash([]);
+ districts.forEach((d,i)=>{const px=mx(d.center.x),py=mz(d.center.z),r=R*scale;
+  x.beginPath();x.arc(px,py,r,0,7);
+  x.fillStyle='#'+new THREE.Color(DISTRICTS[i].ground).getHexString();x.fill();
+  x.lineWidth=5;x.strokeStyle='#'+new THREE.Color(DISTRICTS[i].accent).getHexString();x.stroke();
+  x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(px,py,5,0,7);x.fill(); // plaza
+  x.fillStyle='rgba(38,16,58,.88)';x.font='900 19px Verdana';x.textAlign='center';
+  const words=d.name.split(' ');x.fillText(words[0],px,py-4);x.fillText(words.slice(1).join(' '),px,py+19);});
+ // unsewn seam needles
+ for(const s of seams){if(s.sewn)continue;const p=seamAnchorPos(s),px=mx(p.x),py=mz(p.z);
+  x.fillStyle='#ffd166';x.strokeStyle='#7b2d8b';x.lineWidth=3;
+  x.beginPath();x.arc(px,py,13,0,7);x.fill();x.stroke();
+  x.fillStyle='#3d0c4a';x.font='900 17px Verdana';x.textAlign='center';x.fillText('🪡',px,py+6);}
+ // errand target (pulsing)
+ if(S.mode==='play'&&!S.inside){const ew=errandWorld(),px=mx(ew.x),py=mz(ew.z);
+  const pulse=15+Math.sin(performance.now()*.006)*4;
+  x.strokeStyle='#7bf1a8';x.lineWidth=6;x.beginPath();x.arc(px,py,pulse,0,7);x.stroke();
+  x.fillStyle='#7bf1a8';x.beginPath();x.arc(px,py,7,0,7);x.fill();
+  x.fillStyle='#eaffef';x.font='900 17px Verdana';x.fillText('TUJUAN',Math.max(52,Math.min(W-52,px)),py-pulse-8);}
+ // player arrow
+ if(!S.inside){const px=mx(P.x),py=mz(P.z),ang=Math.atan2(Math.cos(heading),Math.sin(heading));
+  x.save();x.translate(px,py);x.rotate(ang);
+  x.fillStyle='#ffffff';x.strokeStyle='#3d0c4a';x.lineWidth=4;
+  x.beginPath();x.moveTo(22,0);x.lineTo(-14,-13);x.lineTo(-7,0);x.lineTo(-14,13);x.closePath();x.fill();x.stroke();x.restore();
+  x.fillStyle='#fff';x.font='900 17px Verdana';x.textAlign='center';x.fillText('KAMU',Math.max(42,Math.min(W-42,px)),py+34);}
+ else{x.fillStyle='#fff';x.font='900 22px Verdana';x.textAlign='center';x.fillText('🏠 Kamu di dalam rumah',cx,H-24);}}
+function setMap(open){mapOpen=open;$('mapOverlay').classList.toggle('open',open);
+ if(open){drawMap();beep(740,.12,'triangle',.14);}}
+function setHelp(open){helpOpen=open;$('helpOverlay').classList.toggle('open',open);
+ if(open)beep(660,.12,'triangle',.14);}
+$('mapBtn').onclick=()=>{ensureAudio();setHelp(false);setMap(!mapOpen);};
+$('helpBtn').onclick=()=>{ensureAudio();setMap(false);setHelp(!helpOpen);};
+$('closeMapBtn').onclick=()=>setMap(false);
+$('closeHelpBtn').onclick=()=>setHelp(false);
+$('mapOverlay').addEventListener('pointerdown',e=>{if(e.target.id==='mapOverlay')setMap(false);});
+$('helpOverlay').addEventListener('pointerdown',e=>{if(e.target.id==='helpOverlay')setHelp(false);});
 function seamAnchorPos(s){const a=districts[s.a].center,b=districts[s.b].center;
  const dir=b.clone().sub(a).normalize();return a.clone().add(dir.multiplyScalar(R-3));}
 function groundY(x,z){for(const d of districts){const dx=x-d.center.x,dz=z-d.center.z;
@@ -657,7 +729,8 @@ function start(){ensureAudio();bgmTimer=0;S.mode='play';S.time=240;S.seams=0;S.f
  P.set(districts[0].center.x+16,0,districts[0].center.z);
  heading=Math.atan2(districts[1].center.x-P.x,districts[1].center.z-P.z);
  camYaw=heading;inputYaw=null;joyVec={x:0,y:0};
- $('menu').style.display='none';$('endCard').style.display='none';
+ $('menu').style.display='none';$('endCard').style.display='none';setMap(false);setHelp(false);
+ guideStart={x:P.x,z:P.z};setGuide(0);
  objective(errandText()+' · E at glowing needle sews districts!');
  banner('SEW THE WORLD!');beep(659,.2,'triangle',.2);updateHUD();}
 function endGame(win){S.mode='end';$('endTitle').textContent=win?'WORLD SEWN! 🧵':'UNRAVELED…';
@@ -731,7 +804,9 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
  beaconRing.position.set(ew.x,.35+Math.sin(elapsed*3.2)*.22,ew.z);
  const brs=1+Math.sin(elapsed*3.2)*.16;beaconRing.scale.set(brs,brs,1);
  beaconRing.material.color.copy(beacon.material.color);beaconRing.visible=beacon.visible;
- if(S.mode==='play'&&!paused&&!S.dialog){
+ if(mapOpen){mapTimer-=rawDt;if(mapTimer<=0){drawMap();mapTimer=.12;}} // live player/target pulse
+ updateGuide();
+ if(S.mode==='play'&&!paused&&!S.dialog&&!mapOpen&&!helpOpen){
   if(!S.inside){S.time-=dt;if(S.time<=0){S.time=0;endGame(false);}}updateHUD(); // timer pauses indoors
   const et=errandType();
   {const ang=Math.atan2(ew.x-P.x,ew.z-P.z)-camYaw,dist=Math.round(Math.hypot(ew.x-P.x,ew.z-P.z));
@@ -838,6 +913,8 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
  renderer.render(scene,camera);
 }
 tick();
-window.__game={S,P,seams,districts,start,sew,act,groundY,renderer,scene,camera,beacon,beaconRing,finds,errandPts,clearLocal,player,HOME_Y,interior,spots,nearestDoor,nearestSpot,enterHouse,exitHouse,errandType,errandText,completeErrand,openDialog,chooseDialog,burst,perf:()=>({prScale,frameEMA:Math.round(frameEMA)}),audio:()=>({started:!!AC,state:AC?AC.state:'none',notes:noteCount,muted,bars:bgmBars,chord:chordIdx%8,layers:2+(S.seams>=2?1:0)+(S.seams>=4?1:0)+(S.time<45?1:0),...audioLevel()}),
+window.__game={S,P,seams,districts,start,sew,act,groundY,renderer,scene,camera,beacon,beaconRing,finds,errandPts,clearLocal,player,HOME_Y,interior,spots,nearestDoor,nearestSpot,enterHouse,exitHouse,errandType,errandText,completeErrand,openDialog,chooseDialog,burst,perf:()=>({prScale,frameEMA:Math.round(frameEMA)}),audio:()=>({started:!!AC,state:AC?AC.state:'none',notes:noteCount,muted,masterGain:master?master.gain.value:0,bars:bgmBars,chord:chordIdx%8,layers:2+(S.seams>=2?1:0)+(S.seams>=4?1:0)+(S.time<45?1:0),...audioLevel()}),
+ guide:()=>({step:guideStep,visible:$('guide').style.display!=='none',text:$('guide').textContent}),
+ map:()=>({open:mapOpen,helpOpen,canvasW:$('mapCanvas').width,canvasH:$('mapCanvas').height}),drawMap,setMap,setHelp,
  controls:()=>({camYaw,heading,inputYaw,joyVec:{...joyVec}}),
  counts:{districts:6,landmarks:24,errands:36,finds:90,traversal:3,houses:54,furniture:IB.length+IC.length+IS.length+IK.length}};
