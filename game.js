@@ -94,7 +94,7 @@ for(let i=0;i<6;i++){
   const mm=new THREE.Matrix4(),e=new THREE.Euler(),qq2=new THREE.Quaternion(),ss=new THREE.Vector3(1,1,1);
   const housePts=[];
   // detail: 1 instanced box mesh/district — windows, chimneys, awnings, plinths, lamp poles (instance colour)
-  const detail=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),9*8+6);
+  const detail=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),9*12+6);
   let di=0;const dcol=new THREE.Color();
   const put=(x,y,z,ry,sx,sy,sz,hex,rx=0)=>{qq2.setFromEuler(e.set(rx,ry,0));
    mm.compose(new THREE.Vector3(x,y,z),qq2,new THREE.Vector3(sx,sy,sz));detail.setMatrixAt(di,mm);
@@ -112,13 +112,20 @@ for(let i=0;i<6;i++){
    const fwd=new THREE.Vector3(Math.sin(-ha),0,Math.cos(-ha));
    const hp=housePts[h];hp.ha=ha;hp.hs=hs;hp.fwd=fwd.clone();hp.id=i*9+h;hp.d=i;
    const side=new THREE.Vector3(fwd.z,0,-fwd.x);
-   mm.compose(new THREE.Vector3(hx+fwd.x*1.66*hs,1.07*hs,hz+fwd.z*1.66*hs),qq2,new THREE.Vector3(hs,hs,hs));doors.setMatrixAt(h,mm);
+   // door leaf sits proud of the wall face (no coplanar clipping), framed by
+   // posts + lintel + step so the entrance reads from gameplay distance
+   mm.compose(new THREE.Vector3(hx+fwd.x*1.69*hs,1.07*hs,hz+fwd.z*1.69*hs),qq2,new THREE.Vector3(hs,hs,hs));doors.setMatrixAt(h,mm);
+   for(const so of[-.59,.59])put(hx+(fwd.x*1.72+side.x*so)*hs,1.16*hs,hz+(fwd.z*1.72+side.z*so)*hs,-ha,.17*hs,2.34*hs,.2,0x6b4423);
+   put(hx+fwd.x*1.72*hs,2.36*hs,hz+fwd.z*1.72*hs,-ha,1.36*hs,.2*hs,.2,0x6b4423);
+   put(hx+fwd.x*2.02*hs,.09,hz+fwd.z*2.02*hs,-ha,1.55*hs,.18,.72,0x9a8a7a);
    // glowing windows flanking the door, chimney, striped awning, stone plinth
-   for(const so of[-1.05,1.05])put(hx+(fwd.x*1.63+side.x*so)*hs,2.05*hs,hz+(fwd.z*1.53+side.z*so)*hs,-ha,.62*hs,.78*hs,.1,0xffd97a);
-   for(const so of[-1.05,1.05])put(hx+(-fwd.x*1.63+side.x*so)*hs,2.05*hs,hz+(-fwd.z*1.53+side.z*so)*hs,-ha,.62*hs,.78*hs,.1,0xffc65c);
-   put(hx+side.x*1.83*hs,2.05*hs,hz+side.z*1.73*hs,-ha+Math.PI/2,.62*hs,.78*hs,.1,0xfff0b3);
+   // (offsets use the SAME local depth on x and z — mismatched 1.63/1.53 sank
+   // windows into the wall at diagonal house angles)
+   for(const so of[-1.05,1.05])put(hx+(fwd.x*1.64+side.x*so)*hs,2.05*hs,hz+(fwd.z*1.64+side.z*so)*hs,-ha,.62*hs,.78*hs,.1,0xffd97a);
+   for(const so of[-1.05,1.05])put(hx+(-fwd.x*1.64+side.x*so)*hs,2.05*hs,hz+(-fwd.z*1.64+side.z*so)*hs,-ha,.62*hs,.78*hs,.1,0xffc65c);
+   put(hx+side.x*1.84*hs,2.05*hs,hz+side.z*1.84*hs,-ha+Math.PI/2,.62*hs,.78*hs,.1,0xfff0b3);
    put(hx+side.x*.95*hs,4.4*hs,hz+side.z*.95*hs,-ha,.5,.95,.5,0x8a6a55);
-   put(hx+fwd.x*1.95*hs,2.38*hs,hz+fwd.z*1.95*hs,-ha,1.5*hs,.1,.85, h%2?DISTRICTS[i].accent:0xfff2dd,-.5);
+   put(hx+fwd.x*1.98*hs,2.58*hs,hz+fwd.z*1.98*hs,-ha,1.5*hs,.1,.7, h%2?DISTRICTS[i].accent:0xfff2dd,-.5);
    put(hx,.16,hz,-ha,3.9*hs,.32,3.5*hs,0x9a8a7a);}
   for(let l=0;l<6;l++){const la=l/6*Math.PI*2+.4; // plaza lamp poles (orbs ride the flower instanced mesh)
    put(Math.cos(la)*7.5,1.5,Math.sin(la)*7.5,0,.16,3,.16,0x3a2a4a);}
@@ -242,14 +249,19 @@ const ikon=(x,y,z,r,h,c,rx=0)=>IK.push([x,y,z,r,h,c,rx]);
 const block=(x,z,hx,hz)=>blockers.push([x,z,hx,hz]);
 {const W=0xf3e2c8,WOOD=0x8a5a38,DARK=0x6b4423,CREAM=0xfff2dd;
  // floor + plank stripes, walls (front low), beams, windows, art, clock
+ ibox(0,-.62,2,90,.5,90,0x3d2456); // plot: fills the portrait void around the cottage
+ ibox(0,-.34,9.5,3,.14,8,0xc98a5a); // path from the door
  ibox(0,-.16,0,14.4,.32,11.4,0x9a6a44);
  for(let x=-6;x<=6;x+=2)ibox(x,.012,0,.09,.025,11.2,0x7a5233);
  ibox(0,2.1,-5.6,14.4,4.2,.3,W);ibox(-7.05,2.1,0,.3,4.2,11.4,W);ibox(7.05,2.1,0,.3,4.2,11.4,W);
  ibox(-4.25,.55,5.6,5.5,1.1,.3,W);ibox(4.25,.55,5.6,5.5,1.1,.3,W); // low front wall
  ibox(0,.55,-5.42,14,1.1,.08,0xc98a5a);ibox(-6.88,.55,0,.08,1.1,11,0xc98a5a);ibox(6.88,.55,0,.08,1.1,11,0xc98a5a);
  ibox(0,4.32,-4.4,14,.3,.38,DARK); // one back beam only — mid beams block the dollhouse camera
- ibox(-.88,1.5,5.55,.26,3,.34,DARK);ibox(.88,1.5,5.55,.26,3,.34,DARK);ibox(0,3.08,5.55,2,.3,.34,DARK);
- ibox(1.42,1.35,5.1,.95,2.7,.1,0xff8c42,.72,true);isph(.95,1.35,5.32,.07,0xffd166); // open door
+ // door frame at the edges of the 3m opening (posts inside the opening used to
+ // block the spawn + camera); leaf opened flat against the front wall so the
+ // entry path and the dollhouse camera stay clear of clipping geometry
+ ibox(-1.44,1.5,5.55,.18,3,.3,DARK);ibox(1.44,1.5,5.55,.18,3,.3,DARK);ibox(0,3.06,5.55,3.06,.24,.3,DARK);
+ ibox(2.05,1.35,5.36,.95,2.7,.1,0xff8c42,0,true);isph(1.68,1.35,5.26,.07,0xffd166); // open door, flat to wall
  for(const wx of[-4.6,4.6]){ibox(wx,2.55,-5.43,1.8,1.8,.07,0xffd97a);
   ibox(wx,2.55,-5.38,.09,1.8,.06,DARK);ibox(wx,2.55,-5.38,1.8,.09,.06,DARK);
   ibox(wx-1.05,2.5,-5.36,.34,2.1,.1,0xff8c42,0,true);ibox(wx+1.05,2.5,-5.36,.34,2.1,.1,0xff8c42,0,true);
@@ -276,22 +288,23 @@ const block=(x,z,hx,hz)=>blockers.push([x,z,hx,hz]);
  ibox(0,.46,-.8,1.95,.14,1,WOOD);
  for(const dx of[-.85,.85])for(const dz of[-1.18,-.42])ibox(dx,.2,dz,.13,.4,.13,DARK);
  ibox(-.45,.6,-.8,.62,.09,.45,0x2a6fb5,.25);ibox(-.45,.66,-.8,.52,.04,.36,CREAM,.25);
- icyl(.55,.62,-.72,.13,.2,0xff5964);isph(.55,.74,-.72,.1,0x6b4423,.5);
+ icyl(.55,.62,-.72,.13,.2,0xff5964);isph(.55,.74,-.72,.1,0x6b4423,.5);block(0,-.8,1.05,.58); // coffee table
  for(const s of[-1,1]){const ax=s*2.75,ry=-s*.55;
   ibox(ax,.5,-.55,1.15,.68,1.05,0x2a8a7a,ry);ibox(ax-s*.18,1.18,-.12,1.15,1.05,.32,0x237a6a,ry);
   ibox(ax+s*.5,.85,-.6,.3,.95,1.05,0x237a6a,ry);ibox(ax,.88,-.62,.8,.26,.8,0xffd166,ry);block(ax,-.55,.85,.75);}
  icyl(-3.15,.85,1.75,.07,1.7,DARK);icyl(-3.15,.05,1.75,.3,.1,DARK);ikon(-3.15,1.95,1.75,.46,.6,0xffe4a8);
  icyl(3.15,.42,1.8,.42,.08,WOOD);icyl(3.15,.2,1.8,.07,.42,DARK);ibox(3.15,.56,1.8,.5,.08,.38,0xff6b81,-.2);
- icyl(0,3.85,-.9,.045,.85,DARK);
- for(let i=0;i<6;i++){const a=i/6*Math.PI*2;isph(Math.cos(a)*.72,3.42,-.9+Math.sin(a)*.72,.15,0xffe4a8);}
- isph(0,3.55,-.9,.24,0xffd166);
+ block(-3.15,1.75,.34,.34);block(3.15,1.8,.48,.48); // floor lamp + side table
+ icyl(0,4.02,-.9,.045,.55,DARK); // chandelier raised: hung in the camera's face before
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2;isph(Math.cos(a)*.62,3.78,-.9+Math.sin(a)*.62,.13,0xffe4a8);}
+ isph(0,3.88,-.9,.2,0xffd166);
  // bedroom (NW): bed, nightstand+lamp, wardrobe, dresser, slippers
  ibox(-5.25,.34,-3.05,2.15,.52,3.7,WOOD);ibox(-5.25,1.15,-4.88,2.15,1.7,.22,DARK);
  ibox(-5.25,.72,-3.05,1.95,.34,3.45,CREAM);ibox(-5.25,.86,-2.45,2,.2,2.25,0xff8c42,0,true);
  ibox(-5.25,.88,-4.25,1.35,.26,.75,0xffffff);ibox(-5.25,.93,-1.55,2.02,.14,.55,0x7b2d8b);
  block(-5.25,-3.05,1.2,1.95);
  ibox(-3.65,.45,-4.65,.85,.9,.7,WOOD);ibox(-3.65,.62,-4.28,.6,.1,.05,DARK);isph(-3.65,.62,-4.22,.06,0xffd166);
- icyl(-3.8,1.12,-4.7,.05,.45,DARK);ikon(-3.8,1.48,-4.7,.3,.42,0xffe4a8);ibox(-3.4,.96,-4.5,.42,.08,.32,0xff5964,.3);
+ icyl(-3.8,1.12,-4.7,.05,.45,DARK);ikon(-3.8,1.48,-4.7,.3,.42,0xffe4a8);ibox(-3.4,.96,-4.5,.42,.08,.32,0xff5964,.3);block(-3.65,-4.65,.5,.45); // nightstand
  ibox(-6.45,1.55,-.35,1.05,3.1,2.3,WOOD);ibox(-5.9,1.55,-.92,.06,2.7,.04,DARK);ibox(-5.9,1.55,.22,.06,2.7,.04,DARK);
  isph(-5.88,1.5,-.62,.07,0xffd166);isph(-5.88,1.5,-.08,.07,0xffd166);block(-6.45,-.35,.62,1.25);
  ibox(-4.35,.04,-.75,2.4,.05,1.5,0x4fc3e8);ibox(-4.55,.1,-1.05,.34,.14,.62,0xff5964,.2);ibox(-4.1,.1,-1.05,.34,.14,.62,0xff5964,-.15);
@@ -306,11 +319,11 @@ const block=(x,z,hx,hz)=>blockers.push([x,z,hx,hz]);
  isph(-4.45,.98,3.25,.17,0xff5964);icyl(-6,1,3.9,.15,.3,0x4fc3e8);
  for(let i=0;i<4;i++)isph(-6.05+i*.24,1.2,3.9,.09,[0xffd166,0xff6b81,0x7bf1a8,0x4fc3e8][i]);
  ibox(-5.1,.5,2.45,.85,.12,.8,WOOD);ibox(-5.1,1.05,2.12,.85,1,.13,WOOD);
- for(const dx of[-5.42,-4.78])ibox(dx,.25,2.45,.11,.5,.11,DARK);
+ for(const dx of[-5.42,-4.78])ibox(dx,.25,2.45,.11,.5,.11,DARK);block(-5.1,2.45,.5,.48); // sewing chair
  ibox(-6.72,1.5,1.55,.4,.1,2.2,WOOD);ibox(-6.72,2.25,1.55,.4,.1,2.2,WOOD);
  const boltCols=[0xff5964,0xffd166,0x4fc3e8,0x7bf1a8,0xff6b81,0xa98aef];
  boltCols.forEach((c,i)=>{icyl(-6.68,1.72,.75+i*.34,.15,.5,c,0,0);
-  icyl(-6.68,2.47,2.35-i*.34,.15,.5,boltCols[(i+3)%6],0,0);});
+  icyl(-6.68,2.47,2.35-i*.34,.15,.5,boltCols[(i+3)%6],0,0);});block(-6.72,1.55,.34,1.18); // fabric shelves
  icyl(-3.55,.75,4.35,.06,1.5,DARK);icyl(-3.55,.05,4.35,.34,.1,DARK);
  isph(-3.55,1.98,4.35,.33,0xffd9b3,1.3);ikon(-3.55,1.18,4.35,.5,1.05,0xff8c42,Math.PI);
  block(-3.55,4.35,.5,.5);
@@ -342,7 +355,7 @@ const block=(x,z,hx,hz)=>blockers.push([x,z,hx,hz]);
  block(5,2.35,1.45,.95);
  for(const cx of[4.25,5.75])for(const s of[-1,1]){const cz=2.35+s*1.28;
   ibox(cx,.5,cz,.78,.11,.72,WOOD);ibox(cx,1.02,cz+s*.34,.78,1.05,.12,WOOD);
-  ibox(cx,.58,cz,.62,.09,.55,0xff8c42,0,true);}
+  ibox(cx,.58,cz,.62,.09,.55,0xff8c42,0,true);block(cx,cz,.46,.44);} // dining chairs
  for(const px of[4.25,5.75])for(const pz of[1.95,2.75]){icyl(px,.93,pz,.27,.05,0xffffff);icyl(px+.42,.97,pz,.09,.14,0x4fc3e8);}
  icyl(5,1.08,2.35,.15,.36,0x7b2d8b);
  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;isph(5+Math.cos(a)*.24,1.42,2.35+Math.sin(a)*.24,.14,boltCols[i]);}
@@ -363,13 +376,17 @@ const block=(x,z,hx,hz)=>blockers.push([x,z,hx,hz]);
  ibox(-2.45,.42,4.95,1.7,.14,.62,WOOD);
  for(const dx of[-3.15,-1.75])ibox(dx,.2,4.95,.13,.4,.5,DARK);
  for(let i=0;i<3;i++){ibox(-2.95+i*.52,.12,4.55,.3,.16,.55,boltCols[i],.15);ibox(-2.68+i*.52,.12,4.55,.3,.16,.55,boltCols[i],-.1);}
- icyl(-1.55,.14,3.9,.55,.26,0xff6b81);isph(-1.55,.34,3.9,.38,0xffa040,.62);isph(-1.22,.44,3.72,.24,0xffa040);
- ikon(-1.32,.68,3.66,.1,.2,0xffa040);ikon(-1.12,.68,3.78,.1,.2,0xffa040);
- spots.push({x:-1.55,z:3.05,label:'🐱 Pet the cat',kind:'cat'});
+ block(2.25,4.75,.4,.4);block(-2.45,4.95,.92,.42); // coat rack + shoe bench
+ // cat bed clear of the entry path/spawn (was 1.6m from spawn: instant USE prompt)
+ icyl(-2.55,.14,3.75,.55,.26,0xff6b81);isph(-2.55,.34,3.75,.38,0xffa040,.62);isph(-2.22,.44,3.57,.24,0xffa040);
+ ikon(-2.32,.68,3.51,.1,.2,0xffa040);ikon(-2.12,.68,3.63,.1,.2,0xffa040);
+ block(-2.55,3.75,.62,.62);
+ spots.push({x:-2.55,z:2.85,label:'🐱 Pet the cat',kind:'cat'});
  for(const[px,pz]of[[-6.35,4.85],[6.4,4.85],[-6.4,-4.85]]){
   icyl(px,.32,pz,.38,.62,0xc95a3a);icyl(px,.85,pz,.06,.5,DARK);
-  isph(px,1.35,pz,.52,0x2e9e57);isph(px-.38,1.12,pz+.15,.36,0x57c96e);isph(px+.38,1.18,pz-.12,.4,0x3fae5f);}
- for(let i=0;i<4;i++)ibox(-.7+i*.42,.2,4.55,.38,.38,.38,boltCols[i],i*.35);
+  isph(px,1.35,pz,.52,0x2e9e57);isph(px-.38,1.12,pz+.15,.36,0x57c96e);isph(px+.38,1.18,pz-.12,.4,0x3fae5f);
+  block(px,pz,.55,.55);}
+ for(let i=0;i<4;i++)ibox(-3.35+i*.42,.2,2.85,.38,.38,.38,boltCols[i],i*.35); // toy blocks off the entry path
  // build instanced meshes (4 draws)
  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),col=new THREE.Color();
  const boxes=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),M(0xffffff,.92),IB.length);
@@ -409,7 +426,7 @@ const player=new THREE.Group();scene.add(player);
  const cape=new THREE.Mesh(new THREE.ConeGeometry(.95,1.9,8,1,true),new THREE.MeshStandardMaterial({color:0x7b2d8b,side:THREE.DoubleSide,flatShading:true}));
  cape.position.set(0,1.25,-.35);cape.rotation.x=.35;player.add(cape);player.userData.cape=cape;
  const scarf=new THREE.Mesh(new THREE.TorusGeometry(.42,.17,7,14),M(0xffd166));scarf.position.y=1.82;scarf.rotation.x=Math.PI/2;player.add(scarf);
- const needle=new THREE.Mesh(new THREE.CylinderGeometry(.05,.02,3.4,6),M(0xe8f4ff,.3));needle.position.set(.85,1.7,.2);needle.rotation.z=.5;player.add(needle);
+ const needle=new THREE.Mesh(new THREE.CylinderGeometry(.05,.02,3.4,6),M(0xe8f4ff,.3));needle.position.set(.85,1.7,.2);needle.rotation.z=.5;player.add(needle);player.userData.needle=needle;
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,12),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.03;player.add(shadow);player.userData.shadow=shadow;
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.08,6,22),
@@ -608,11 +625,32 @@ function sew(s,extra=0,line=null){if(s.sewn)return;s.sewn=true;s.anim=0.0001;S.s
  if(S.seams>=6)endGame(true);updateHUD();}
 function nearestDoor(){let best=null,bd=1e9;
  for(const d of districts)for(const hp of d.houses){
-  const doorX=d.center.x+hp.x+hp.fwd.x*1.66*hp.hs,doorZ=d.center.z+hp.z+hp.fwd.z*1.66*hp.hs;
-  const front=(P.x-(d.center.x+hp.x))*hp.fwd.x+(P.z-(d.center.z+hp.z))*hp.fwd.z;
+  const doorX=d.center.x+hp.x+hp.fwd.x*1.69*hp.hs,doorZ=d.center.z+hp.z+hp.fwd.z*1.69*hp.hs;
+  const rx=P.x-(d.center.x+hp.x),rz=P.z-(d.center.z+hp.z);
+  const sideX=hp.fwd.z,sideZ=-hp.fwd.x;
+  const lx=rx*sideX+rz*sideZ,lz=rx*hp.fwd.x+rz*hp.fwd.z; // house-local: lz>0 = in front of door
   const dd=Math.hypot(P.x-doorX,P.z-doorZ);
-  if(front>.4&&dd<bd){bd=dd;best={d,hp,doorX,doorZ};}}
+  // front cone only: no ENTER prompt through a side/back wall (old front>.4
+  // triggered around corners); lateral tolerance matches the framed doorway
+  if(lz>1.15*hp.hs&&Math.abs(lx)<1.45&&dd<3.1&&dd<bd){bd=dd;best={d,hp,doorX,doorZ,lx,lz};}}
  return{door:best,dist:bd};}
+// oriented-box house collision: the old circle (r=2.05hs+.42) held the player
+// ~0.9m off the door and blocked empty corners; OBB follows the real walls
+function collideHouse(pos,cx,cz,hp,pad){const rx=pos.x-cx,rz=pos.z-cz;
+ const sideX=hp.fwd.z,sideZ=-hp.fwd.x;
+ let lx=rx*sideX+rz*sideZ,lz=rx*hp.fwd.x+rz*hp.fwd.z;
+ const hx=1.8*hp.hs+pad,hz=1.72*hp.hs+pad;
+ if(Math.abs(lx)>=hx||Math.abs(lz)>=hz)return false;
+ const px=hx-Math.abs(lx),pz=hz-Math.abs(lz);
+ if(px<pz)lx=(lx>=0?1:-1)*hx;else lz=(lz>=0?1:-1)*hz;
+ pos.x=cx+lx*sideX+lz*hp.fwd.x;pos.z=cz+lx*sideZ+lz*hp.fwd.z;return true;}
+// fixed dollhouse camera: always south of the room looking north, slight pan
+// with the player. The old heading-chasing camera rotated the room, swung
+// inside walls/furniture and disoriented movement on portrait phones.
+function interiorFov(){return innerWidth/innerHeight<.8?70:58;}
+function interiorCamPos(){const portrait=innerWidth/innerHeight<.8;
+ return new THREE.Vector3(Math.max(-2.6,Math.min(2.6,P.x*.38)),
+  HOME_Y+(portrait?15:10.6),portrait?14:11.2);}
 function enterHouse(hit){const{d,hp}=hit;
  S.inside={houseId:hp.id,district:d.name,
   returnPos:new THREE.Vector3(d.center.x+hp.x+hp.fwd.x*3.55,0,d.center.z+hp.z+hp.fwd.z*3.55),
@@ -621,15 +659,21 @@ function enterHouse(hit){const{d,hp}=hit;
  accentIdx.forEach(i=>boxes.setColorAt(i,col));
  if(boxes.instanceColor)boxes.instanceColor.needsUpdate=true;
  interior.visible=true;flames.visible=true;
- P.set(.95,HOME_Y,3.6);heading=Math.PI;camYaw=Math.PI;inputYaw=null;S.vy=0;S.grounded=true;
- camera.position.set(0,HOME_Y+9,9.2);
+ beacon.visible=false;beaconRing.visible=false; // depthTest-off beacon must not shine through the cottage
+ player.userData.needle.visible=false; // 3.4m spear clips furniture/walls indoors
+ document.body.classList.add('inside'); // hides the guide panel over the room
+ P.set(0,HOME_Y,2.95);heading=Math.PI;camYaw=Math.PI;inputYaw=null;S.vy=0;S.grounded=true;
+ camera.position.copy(interiorCamPos());camera.fov=interiorFov();camera.updateProjectionMatrix();
  $('district').textContent='🏠 '+d.name+' cottage';
  banner('WELCOME HOME 🏠');beep(587,.16,'triangle',.16);setTimeout(()=>beep(880,.2,'triangle',.14),120);
- objective('Cozy! Timer paused indoors. E at the fire, bed, sewing machine… E at the door to leave.');}
+ objective('🏠 Di dalam cottage · timer pause · E/USE di perabot, jalan ke pintu bawah untuk EXIT');}
 function exitHouse(){if(!S.inside)return;const r=S.inside.returnPos;
  P.copy(r);heading=S.inside.returnHeading;camYaw=heading;inputYaw=null;S.vy=0;S.grounded=true;
  S.inside=null;interior.visible=false;flames.visible=false;
+ beacon.visible=true;beaconRing.visible=true;player.userData.needle.visible=true;
+ document.body.classList.remove('inside');
  camera.position.set(P.x-Math.sin(camYaw)*13.5,8.2,P.z-Math.cos(camYaw)*13.5);
+ camera.fov=58;camera.updateProjectionMatrix();
  $('district').textContent=districts[S.lastDistrict].name;
  banner('BACK OUTSIDE');beep(880,.14,'triangle',.14);objective(errandText());}
 function nearestSpot(){let best=null,bd=1e9;
@@ -646,24 +690,44 @@ function houseInteract(kind){const key=S.inside.houseId+':'+kind,first=!S.houseB
  else if(kind==='books'){banner('“Every seam pulls us closer.” 📚');beep(740,.14,'sine',.12);}
  else if(kind==='cat'){banner('Purr purr… 🐱');beep(196,.3,'sine',.14);burst(P.clone().setY(HOME_Y+1),0xff6b81,18,4,4);}
  else{banner('A quiet meal 🍽');beep(659,.14,'triangle',.12);}}
-function act(){if(S.mode!=='play'||S.zip)return;
+// ONE source of truth for prompt text, touch-button label and what E does.
+// (Before: prompt said ENTER while act() sewed first, and indoors the button
+// still read SEW/ZIP with no action behind it.)
+function currentAction(){
  if(S.inside){
-  if(P.z>3.9&&Math.abs(P.x)<1.7){exitHouse();return;}
+  if(P.z>4.45&&Math.abs(P.x)<1.35)return{kind:'exit',btn:'EXIT',
+   prompt:'🚪 E / EXIT — keluar cottage (timer jalan lagi)'};
   const{spot,dist}=nearestSpot();
-  if(spot&&dist<2.35)houseInteract(spot.kind);
-  return;}
- const{seam,dist}=nearestSeam();
- if(seam&&dist<7){if(errandType()==='sew'){S.pendingSeam=seam;openDialog();}else sew(seam);return;}
+  if(spot&&dist<2.35)return{kind:'use',btn:'USE',spot,
+   prompt:'✋ E / USE — '+spot.label};
+  return{kind:'none',btn:'···',
+   prompt:'🏠 Di dalam cottage · timer pause · E/USE di perabot · pintu di bawah untuk EXIT'};}
+ const{seam,dist:seamDist}=nearestSeam();
  const{door,dist:doorDist}=nearestDoor();
- if(door&&doorDist<2.7){enterHouse(door);return;}
- // zip-rail only launches from a district plaza (prevents accidental E-zip
- // while delivering/talking); prompt shows the way otherwise
+ const seamReady=seam&&seamDist<7,doorReady=door&&doorDist<3.1;
+ // sew errand wins at a needle; otherwise the doorway you are facing wins
+ if(seamReady&&(errandType()==='sew'||!doorReady))return{kind:'sew',btn:'SEW',seam,
+  prompt:'🧵 E / SEW — jahit '+districts[seam.a].name+' ↔ '+districts[seam.b].name+' selamanya!'};
+ if(doorReady)return{kind:'enter',btn:'ENTER',door,
+  prompt:'🏠 E / ENTER — masuk cottage '+door.d.name};
+ if(seamReady)return{kind:'sew',btn:'SEW',seam,
+  prompt:'🧵 E / SEW — jahit '+districts[seam.a].name+' ↔ '+districts[seam.b].name+' selamanya!'};
  let cur=0,cd=1e9;districts.forEach((d,i)=>{const dd=Math.hypot(P.x-d.center.x,P.z-d.center.z);if(dd<cd){cd=dd;cur=i;}});
- if(cd<7.5){const nxt=(cur+1)%6;
+ if(cd<7.5)return{kind:'zip',btn:'ZIP',cur,
+  prompt:'🪡 E / ZIP — naik zip-rail ke '+districts[(cur+1)%6].name};
+ return{kind:'zipHint',btn:'SEW/ZIP',cur,prompt:null};}
+function act(){if(S.mode!=='play'||S.zip)return;
+ const a=currentAction();
+ if(a.kind==='exit'){exitHouse();return;}
+ if(a.kind==='use'){houseInteract(a.spot.kind);return;}
+ if(a.kind==='enter'){enterHouse(a.door);return;}
+ if(a.kind==='sew'){if(errandType()==='sew'){S.pendingSeam=a.seam;openDialog();}else sew(a.seam);return;}
+ if(a.kind==='zip'){const nxt=(a.cur+1)%6;
   S.zip={from:P.clone().setY(15),to:districts[nxt].center.clone().setY(15),t:0,dest:nxt};
-  S.zipDest=nxt;beep(880,.25,'sawtooth',.08);objective('Zip-rail to '+districts[nxt].name+'!');}
- else if(cd<R){objective('🪡 Zip-rail launches from the district plaza — follow the beacon to the centre, then E.');
-  beep(330,.12,'sine',.1);}}
+  S.zipDest=nxt;beep(880,.25,'sawtooth',.08);objective('Zip-rail to '+districts[nxt].name+'!');return;}
+ if(a.kind==='zipHint'){let cd=1e9;districts.forEach(d=>{cd=Math.min(cd,Math.hypot(P.x-d.center.x,P.z-d.center.z));});
+  if(cd<R){objective('🪡 Zip-rail berangkat dari plaza distrik — ikuti beacon ke tengah, lalu E/ZIP.');
+   beep(330,.12,'sine',.1);}}}
 function errandType(){return ERRAND_TYPES[S.errandIdx%6];}
 function errandWorld(){const t=errandType(),e=errandPts[S.errandIdx%36];
  if(t==='talk')return npcs[e.d*3].pos.clone();
@@ -722,7 +786,7 @@ function chooseDialog(i){if(!S.dialog)return;const[,extra,line,fx]=S.dialog.opts
 $('dlgA').onclick=()=>chooseDialog(0);$('dlgB').onclick=()=>chooseDialog(1);
 function updateHUD(){$('seams').textContent=S.seams;$('time').textContent=Math.max(0,Math.ceil(S.time));
  $('finds').textContent=S.finds;$('errands').textContent=S.errands;}
-function start(){ensureAudio();bgmTimer=0;S.mode='play';S.time=240;S.seams=0;S.finds=0;S.errands=0;S.errandIdx=0;S.vy=0;S.zip=null;S.collectNeed=0;S.lastDistrict=0;S.dialog=null;S.pendingSeam=null;bgmBars=0;chordIdx=0;S.choices=0;S.bonus=0;S.goldenThread=false;S.inside=null;S.houseBonus.clear();S._prompt=false;interior.visible=false;flames.visible=false;$('actBtn').textContent='SEW/ZIP';$('dialog').style.display='none';document.body.classList.remove('dialog-open');player.userData.parcel.visible=true;
+function start(){ensureAudio();bgmTimer=0;S.mode='play';S.time=240;S.seams=0;S.finds=0;S.errands=0;S.errandIdx=0;S.vy=0;S.zip=null;S.collectNeed=0;S.lastDistrict=0;S.dialog=null;S.pendingSeam=null;bgmBars=0;chordIdx=0;S.choices=0;S.bonus=0;S.goldenThread=false;S.inside=null;S.houseBonus.clear();S._prompt=false;interior.visible=false;flames.visible=false;beacon.visible=true;beaconRing.visible=true;player.userData.needle.visible=true;document.body.classList.remove('inside');$('actBtn').textContent='SEW/ZIP';$('actBtn').classList.remove('noact');$('dialog').style.display='none';document.body.classList.remove('dialog-open');player.userData.parcel.visible=true;
  districts.forEach(d=>{d.center.copy(d.home);d.target.copy(d.home);d.group.position.copy(d.home);});
  seams.forEach(s=>{s.sewn=false;s.bridge.visible=false;s.anim=0;s.anchor.visible=true;});
  finds.forEach(f=>f.taken.clear());
@@ -789,8 +853,7 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
  // NPC wander
  npcs.forEach((n,ni)=>{const t=elapsed*n.sp+n.ph,c=districts[n.d].center;
   n.pos.set(c.x+Math.cos(t)*n.rad,Math.abs(Math.sin(elapsed*5+n.ph))*.14,c.z+Math.sin(t)*n.rad);
-  for(const hp of districts[n.d].houses){const hx=c.x+hp.x,hz=c.z+hp.z,dx=n.pos.x-hx,dz=n.pos.z-hz,dd=Math.hypot(dx,dz),hr=2.05*hp.hs+.35;
-   if(dd<hr){const ux=dd>.01?dx/dd:1,uz=dd>.01?dz/dd:0;n.pos.x=hx+ux*hr;n.pos.z=hz+uz*hr;}}
+  for(const hp of districts[n.d].houses)collideHouse(n.pos,c.x+hp.x,c.z+hp.z,hp,.35);
   qq.setFromAxisAngle(new THREE.Vector3(0,1,0),-t);
   const ns=new THREE.Vector3(.86,.86,.86);
   m4.compose(new THREE.Vector3(n.pos.x,n.pos.y+.86,n.pos.z),qq,ns);npcBodies.setMatrixAt(ni,m4);
@@ -800,10 +863,10 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
  // errand beacon
  const ew=errandWorld();beacon.position.set(ew.x,13,ew.z);beacon.rotation.y+=dt;
  beacon.material.color.set({deliver:0x7bf1a8,talk:0x4fc3e8,visit:0xffd166,collect:0xffe45e,zip:0xff8c42,sew:0xff5964}[errandType()]);
- beacon.visible=true;
+ beacon.visible=!S.inside; // never shine through the cottage
  beaconRing.position.set(ew.x,.35+Math.sin(elapsed*3.2)*.22,ew.z);
  const brs=1+Math.sin(elapsed*3.2)*.16;beaconRing.scale.set(brs,brs,1);
- beaconRing.material.color.copy(beacon.material.color);beaconRing.visible=beacon.visible;
+ beaconRing.material.color.copy(beacon.material.color);beaconRing.visible=!S.inside;
  if(mapOpen){mapTimer-=rawDt;if(mapTimer<=0){drawMap();mapTimer=.12;}} // live player/target pulse
  updateGuide();
  if(S.mode==='play'&&!paused&&!S.dialog&&!mapOpen&&!helpOpen){
@@ -823,7 +886,7 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
    let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x;
    let mz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joyVec.y;
    const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;}
-   const sprint=(keys.ShiftLeft||keys.ShiftRight)?1.55:1,speed=(S.inside?7.5:13)*sprint;
+   const sprint=!S.inside&&(keys.ShiftLeft||keys.ShiftRight)?1.55:1,speed=(S.inside?7:13)*sprint;
    // Screen-space mapping in the LOCKED input frame: forward=(sin,cos),
    // screen-right=(-cos,sin). (Old code flipped the mx sign, so joystick/D
    // right moved the player to screen-LEFT — the playtest confusion.)
@@ -834,20 +897,28 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
     P.x+=wx*speed*dt;P.z+=wz*speed*dt;
     if(S.grounded){S.stepAcc+=speed*dt;if(S.stepAcc>3.4){S.stepAcc=0;beep(180+Math.random()*60,.06,'sine',.035);
      burst(P.clone().setY(P.y+.3),0xffffff,3,1.6,1.2);}}}
-   if(S.inside){P.x=Math.max(-6.45,Math.min(6.45,P.x));P.z=Math.max(-4.95,Math.min(5.05,P.z));
-    for(const b of blockers){const dx=P.x-b[0],dz=P.z-b[1];
-     if(Math.abs(dx)<b[2]+.42&&Math.abs(dz)<b[3]+.42){
-      const px=b[2]+.42-Math.abs(dx),pz=b[3]+.42-Math.abs(dz);
-      if(px<pz)P.x=b[0]+(dx>=0?1:-1)*(b[2]+.42);else P.z=b[1]+(dz>=0?1:-1)*(b[3]+.42);}}}
+   if(S.inside){ // exit-choice resolver: nearest way out that stays in the
+    // room and out of other furniture (min-axis push oscillated between the
+    // overlapping coffee-table/sofa zones and clamped back into coat rack)
+    for(let pass=0;pass<3;pass++){let moved=false;
+     for(const b of blockers){const ex=b[2]+.42,ez=b[3]+.42;
+      if(Math.abs(P.x-b[0])>=ex||Math.abs(P.z-b[1])>=ez)continue;
+      const cands=[[b[0]-ex,P.z],[b[0]+ex,P.z],[P.x,b[1]-ez],[P.x,b[1]+ez]]
+       .filter(c=>c[0]>=-6.45&&c[0]<=6.45&&c[1]>=-4.95&&c[1]<=5.05)
+       .map(c=>({c,score:Math.hypot(c[0]-P.x,c[1]-P.z)+
+         (blockers.some(o=>o!==b&&Math.abs(c[0]-o[0])<o[2]+.40&&Math.abs(c[1]-o[1])<o[3]+.40)?10:0)}))
+       .sort((a,b2)=>a.score-b2.score);
+      if(cands.length){P.x=cands[0].c[0];P.z=cands[0].c[1];moved=true;}}
+     if(!moved)break;}
+    P.x=Math.max(-6.45,Math.min(6.45,P.x));P.z=Math.max(-4.95,Math.min(5.05,P.z));}
    else if(P.y<2.6)for(const d of districts){if(Math.hypot(P.x-d.center.x,P.z-d.center.z)>R+4)continue;
-    for(const hp of d.houses){const hx=d.center.x+hp.x,hz=d.center.z+hp.z,dx=P.x-hx,dz=P.z-hz,dd=Math.hypot(dx,dz),hr=2.05*hp.hs+.42;
-     if(dd<hr){const ux=dd>.01?dx/dd:1,uz=dd>.01?dz/dd:0;P.x=hx+ux*hr;P.z=hz+uz*hr;}}
+    for(const hp of d.houses)collideHouse(P,d.center.x+hp.x,d.center.z+hp.z,hp,.42);
     for(const lm of d.landmarks){const hx=d.center.x+lm.local.x,hz=d.center.z+lm.local.z,dx=P.x-hx,dz=P.z-hz,dd=Math.hypot(dx,dz);
      if(dd<2.7){const ux=dd>.01?dx/dd:1,uz=dd>.01?dz/dd:0;P.x=hx+ux*2.7;P.z=hz+uz*2.7;}}
     for(const tp of d.trees){const hx=d.center.x+tp.x,hz=d.center.z+tp.z,dx=P.x-hx,dz=P.z-hz,dd=Math.hypot(dx,dz);
      if(dd<1.05){const ux=dd>.01?dx/dd:1,uz=dd>.01?dz/dd:0;P.x=hx+ux*1.05;P.z=hz+uz*1.05;}}}
    const gy=S.inside?HOME_Y:groundY(P.x,P.z);
-   if(keys.Space&&S.grounded){S.vy=10.5;S.grounded=false;beep(440,.1,'sine',.1);}
+   if(keys.Space&&S.grounded&&!S.inside){S.vy=10.5;S.grounded=false;beep(440,.1,'sine',.1);}
    if(!S.grounded||P.y>gy){const glide=keys.Space&&S.vy<0;
     S.vy-= (glide?6:26)*dt;if(glide)S.vy=Math.max(S.vy,-3.2);
     P.y+=S.vy*dt;
@@ -858,19 +929,12 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
    // district label + landmark toast
    let cur=S.lastDistrict,cd=1e9;districts.forEach((d,i)=>{const dd=Math.hypot(P.x-d.center.x,P.z-d.center.z);if(dd<cd){cd=dd;cur=i;}});
    if(!S.inside&&cd<R&&cur!==S.lastDistrict){S.lastDistrict=cur;$('district').textContent=districts[cur].name;banner(districts[cur].name);}
-   let prompt=null,btn='SEW/ZIP';
-   if(S.inside){const{spot,dist:sd}=nearestSpot();
-    if(P.z>3.9&&Math.abs(P.x)<1.7){prompt='Press E / EXIT — leave the cottage';btn='EXIT';}
-    else if(spot&&sd<2.35){prompt='Press E — '+spot.label;btn='USE';}
-    else prompt='🏠 Cozy cottage · timer paused · E at furniture, door to leave';}
-   else{const{seam,dist}=nearestSeam();const{door,dist:dd2}=nearestDoor();
-    if(door&&dd2<2.7){prompt='Press E / ENTER — go inside the '+door.d.name+' cottage 🏠';btn='ENTER';}
-    else if(seam&&dist<7)prompt='Press E / SEW — stitch '+districts[seam.a].name+' ↔ '+districts[seam.b].name+' forever!';
-    else{let cd3=1e9,cur3=0;districts.forEach((d,i)=>{const dd=Math.hypot(P.x-d.center.x,P.z-d.center.z);if(dd<cd3){cd3=dd;cur3=i;}});
-     if(cd3<7.5){prompt='Press E / ZIP — ride the rail to '+districts[(cur3+1)%6].name+' 🪡';btn='ZIP';}}}
-   if(prompt){objective(prompt);S._prompt=true;}
+   const ca=currentAction();
+   if(ca.prompt){objective(ca.prompt);S._prompt=true;}
    else if(S._prompt){S._prompt=false;objective(errandText());}
-   if($('actBtn').textContent!==btn)$('actBtn').textContent=btn;
+   const ab=$('actBtn');
+   if(ab.textContent!==ca.btn)ab.textContent=ca.btn;
+   ab.classList.toggle('noact',ca.kind==='none');
   }
   player.rotation.y=heading;
   const moving=(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||Math.hypot(joyVec.x,joyVec.y)>.2)&&S.grounded;
@@ -885,13 +949,11 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
   interior.userData.fire.intensity=24+Math.sin(elapsed*12)*5+Math.sin(elapsed*29)*3;}
  // camera follow / menu orbit
  if(S.mode==='menu'){const t=elapsed*.07;camera.position.set(Math.cos(t)*95,42,Math.sin(t)*95);camera.lookAt(0,2,0);}
- else if(S.inside){camYaw+=(((heading-camYaw+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*1.6);
-  const back=new THREE.Vector3(
-   Math.max(-5.6,Math.min(5.6,P.x*.72-Math.sin(camYaw)*6.4)),HOME_Y+9.2,
-   Math.max(-3.8,Math.min(9.4,P.z-Math.cos(camYaw)*6.4))); // high dollhouse view: whole furnished room visible
-  camera.position.lerp(back,1-Math.pow(.0005,dt));
-  if(Math.abs(camera.fov-58)>.1){camera.fov+=(58-camera.fov)*dt*5;camera.updateProjectionMatrix();}
-  camera.lookAt(P.x*.85+Math.sin(camYaw)*1.6,HOME_Y+1.1,P.z+Math.cos(camYaw)*1.6);}
+ else if(S.inside){camYaw=Math.PI; // fixed south dollhouse view, no heading chase
+  camera.position.lerp(interiorCamPos(),1-Math.pow(.0005,dt));
+  const tf=interiorFov();
+  if(Math.abs(camera.fov-tf)>.1){camera.fov+=(tf-camera.fov)*dt*5;camera.updateProjectionMatrix();}
+  camera.lookAt(P.x*.34,HOME_Y+.55,-.7);}
  else{camYaw+=(((heading-camYaw+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*1.1); // gentle follow, no whip-around
   const back=new THREE.Vector3(P.x-Math.sin(camYaw)*13.5,P.y+8.2,P.z-Math.cos(camYaw)*13.5);
   {let cutT=1;const sx=back.x-P.x,sz=back.z-P.z,len2=sx*sx+sz*sz;
@@ -913,7 +975,7 @@ function tick(){requestAnimationFrame(tick);const rawDt=clock.getDelta();let dt=
  renderer.render(scene,camera);
 }
 tick();
-window.__game={S,P,seams,districts,start,sew,act,groundY,renderer,scene,camera,beacon,beaconRing,finds,errandPts,clearLocal,player,HOME_Y,interior,spots,nearestDoor,nearestSpot,enterHouse,exitHouse,errandType,errandText,completeErrand,openDialog,chooseDialog,burst,perf:()=>({prScale,frameEMA:Math.round(frameEMA)}),audio:()=>({started:!!AC,state:AC?AC.state:'none',notes:noteCount,muted,masterGain:master?master.gain.value:0,bars:bgmBars,chord:chordIdx%8,layers:2+(S.seams>=2?1:0)+(S.seams>=4?1:0)+(S.time<45?1:0),...audioLevel()}),
+window.__game={S,P,seams,districts,start,sew,act,groundY,renderer,scene,camera,beacon,beaconRing,finds,errandPts,clearLocal,player,HOME_Y,interior,spots,nearestDoor,nearestSpot,enterHouse,exitHouse,currentAction,collideHouse,blockers,interiorCamPos,interiorFov,errandType,errandText,completeErrand,openDialog,chooseDialog,burst,perf:()=>({prScale,frameEMA:Math.round(frameEMA)}),audio:()=>({started:!!AC,state:AC?AC.state:'none',notes:noteCount,muted,masterGain:master?master.gain.value:0,bars:bgmBars,chord:chordIdx%8,layers:2+(S.seams>=2?1:0)+(S.seams>=4?1:0)+(S.time<45?1:0),...audioLevel()}),
  guide:()=>({step:guideStep,visible:$('guide').style.display!=='none',text:$('guide').textContent}),
  map:()=>({open:mapOpen,helpOpen,canvasW:$('mapCanvas').width,canvasH:$('mapCanvas').height}),drawMap,setMap,setHelp,
  controls:()=>({camYaw,heading,inputYaw,joyVec:{...joyVec}}),

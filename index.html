@@ -30,6 +30,8 @@ body.dialog-open #obj{display:none}
 .tbtn{position:absolute;right:18px;width:78px;height:78px;border-radius:50%;padding:0;display:none;font-size:13px}
 #actBtn{bottom:160px}#jumpBtn{bottom:70px;right:108px}
 body.touch #joy,body.touch .tbtn{display:block}
+body.inside #guide{display:none!important}
+.tbtn.noact{opacity:.45;filter:grayscale(.6)}
 #muteBtn{position:absolute;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:7px 13px;margin:0;font-size:12px}
 #mapBtn,#helpBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));padding:9px 15px;margin:0;font-size:13px;z-index:6}
 #mapBtn{right:10px}#helpBtn{right:92px}
@@ -76,7 +78,7 @@ body.touch #joy,body.touch .tbtn{display:block}
 <div><b>Kontrol HP</b><br>Joystick kiri bergerak · JUMP lompat/tahan untuk glide · tombol kanan E/SEW/ZIP/ENTER.</div>
 <div><b>Kontrol keyboard</b><br>WASD gerak · SPACE lompat+glide · E aksi · SHIFT sprint · M map · H help · P pause.</div>
 <div><b>Zip-rail</b><br>Berdiri di plaza tengah distrik lalu E/ZIP untuk terbang ke distrik berikut.</div>
-<div><b>Rumah</b><br>E/ENTER di pintu. Di dalam timer berhenti; perapian/kasur/camilan memberi bonus waktu.</div>
+<div><b>Rumah</b><br>E/ENTER di depan pintu. Di dalam timer berhenti; E/USE di perabot (perapian/kasur/camilan = bonus waktu), E/EXIT di pintu bawah untuk keluar.</div>
 </div>
 <button id="closeHelpBtn">MENGERTI — MAIN</button></div></div>
 <div class="overlay" id="endCard"><div class="card"><h1 id="endTitle">WORLD SEWN!</h1><div class="sub" id="endStats"></div><button id="againBtn">PLAY AGAIN</button></div></div>
