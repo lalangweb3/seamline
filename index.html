@@ -2,9 +2,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>SEAMLINE — Stitch the World</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1a1033;font-family:Verdana,Geneva,sans-serif;touch-action:none;overscroll-behavior:none;color:#fff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#3a2456;font-family:Verdana,Geneva,sans-serif;touch-action:none;overscroll-behavior:none;color:#fff}
 #app{position:fixed;inset:0}canvas{display:block}
-.panel{position:absolute;background:linear-gradient(160deg,rgba(26,16,51,.88),rgba(64,24,72,.85));border:2px dashed #ffd166;border-radius:14px;padding:8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.panel{position:absolute;background:linear-gradient(160deg,rgba(38,20,64,.82),rgba(92,32,72,.8));border:2px dashed #ffd166;border-radius:14px;padding:8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,200,.35);backdrop-filter:blur(3px)}
 #hud{top:calc(10px + env(safe-area-inset-top));left:10px;font-weight:900;font-size:14px;line-height:1.5}
 #hud .big{font-size:21px;color:#ffd166}
 #compassArrow{display:inline-block;color:#7bf1a8;transition:transform .12s linear}
@@ -12,10 +12,10 @@
 #banner{position:absolute;top:20%;left:50%;transform:translate(-50%,-50%) scale(.8);font-size:clamp(24px,6vw,54px);font-weight:1000;color:#ffd166;text-shadow:0 3px 0 #7b2d8b,0 8px 24px #000;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap}
 #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.card{pointer-events:auto;text-align:center;background:linear-gradient(165deg,rgba(26,16,51,.9),rgba(92,28,80,.88));border:3px dashed #ffd166;border-radius:24px;padding:22px 30px;max-width:min(94vw,620px);box-shadow:0 18px 60px rgba(0,0,0,.6)}
-h1{margin:0;font-size:clamp(38px,9vw,72px);color:#ffd166;text-shadow:0 4px 0 #7b2d8b,0 10px 30px #000;letter-spacing:.04em}
+.card{pointer-events:auto;text-align:center;background:linear-gradient(165deg,rgba(38,20,64,.86),rgba(110,36,84,.84));border:3px dashed #ffd166;border-radius:24px;padding:22px 30px;max-width:min(94vw,620px);box-shadow:0 18px 60px rgba(0,0,0,.6),0 0 44px rgba(255,170,80,.28);backdrop-filter:blur(4px)}
+h1{margin:0;font-size:clamp(38px,9vw,72px);background:linear-gradient(180deg,#fff3c4,#ffd166 45%,#ff8c42);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(123,45,139,.9)) drop-shadow(0 10px 22px rgba(0,0,0,.55));letter-spacing:.04em}
 .sub{color:#ffe8c2;font-weight:800;margin:8px 0}.how{color:#e6dcff;font-size:14px;line-height:1.55}
-button{font:inherit;font-weight:1000;border:0;border-radius:999px;padding:13px 34px;background:linear-gradient(180deg,#ffd166,#ff8c42);color:#3d0c4a;cursor:pointer;box-shadow:0 6px 0 #7b2d8b;margin-top:12px}
+button{font:inherit;font-weight:1000;border:0;border-radius:999px;padding:13px 34px;background:linear-gradient(180deg,#ffe29a,#ffd166 45%,#ff8c42);color:#3d0c4a;cursor:pointer;box-shadow:0 6px 0 #7b2d8b,0 10px 26px rgba(255,150,60,.45);margin-top:12px}
 button:active{transform:translateY(4px);box-shadow:0 2px 0 #7b2d8b}
 #endCard{display:none}
 body.dialog-open #obj{display:none}
